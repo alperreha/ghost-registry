@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -22,9 +23,24 @@ import (
 	"golang.org/x/term"
 )
 
+var version = "dev"
+
+const usage = "Usage: ghost connect --user USER [--server URL] [--list-all] [--allow-push]"
+
 func main() {
+	if len(os.Args) == 2 {
+		switch os.Args[1] {
+		case "--version", "version", "-v":
+			fmt.Println("ghost", version)
+			return
+		case "--help", "-h", "help":
+			fmt.Println(usage)
+			fmt.Println("Run ghost connect --help for options. Paste the one-time key at the prompt.")
+			return
+		}
+	}
 	if len(os.Args) < 2 || os.Args[1] != "connect" {
-		fmt.Fprintln(os.Stderr, "Usage: ghost connect --user USER [--server URL] [--list-all] [--allow-push]")
+		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
 	}
 	if err := run(); err != nil {
@@ -39,6 +55,9 @@ func run() error {
 	listAll := fs.Bool("list-all", false, "Also list unshared local tags in your dashboard")
 	push := fs.Bool("allow-push", false, "Accept pushes into the temporary registry")
 	fs.Parse(os.Args[2:])
+	if fs.NArg() != 0 {
+		return errors.New("unexpected arguments. Paste the CLI key at the prompt")
+	}
 	u, err := url.Parse(strings.TrimRight(*server, "/"))
 	if err != nil || !protocol.ValidOrigin(u) {
 		return errors.New("use an HTTPS server origin, or HTTP on loopback")
@@ -69,8 +88,11 @@ func run() error {
 			fmt.Fprintln(os.Stderr)
 			key = string(data)
 		} else {
-			key, err = bufio.NewReader(os.Stdin).ReadString('\n')
+			key, err = bufio.NewReader(io.LimitReader(os.Stdin, 67)).ReadString('\n')
 		}
+	}
+	if err != nil && !errors.Is(err, io.EOF) {
+		return errors.New("could not read CLI key")
 	}
 	key = strings.TrimSpace(key)
 	if len(key) != 64 {

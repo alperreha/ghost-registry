@@ -85,6 +85,8 @@ make dev
 
 ## 6. Fly.io dev ve prod
 
+Özel alan adı, sertifika ve DNS adımları için [alan adı rehberini](docs/domain.md) kullan.
+
 Her ortamın tek bir Fly makinesi vardır. Canlı WSS bağlantıları ilgili süreçte tutulur. Yeniden başlatma canlı tünelleri keser. Panelde bekleyen bir oturum kalırsa **Revoke** ile kapat. Kalıcı Fly volume oluşturma. Uygulama dev ve prod için aynı Dockerfile’ı kullanır. Dev yanıtları `noindex` başlığı içerir.
 
 Dev uygulamasını ilk kez kurarken proje kökünde aşağıdaki komutları kullan. Uygulama zaten varsa `fly apps create` satırını atla. `.env.dev` içindeki yerel `PUBLIC_URL` Fly’a aktarılmaz. Alan adı Fly JSON’dan alınır.

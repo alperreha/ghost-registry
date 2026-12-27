@@ -276,8 +276,10 @@ export function Dashboard({
                 <section className="panel">
                   <h3>1. On your laptop</h3>
                   <p>
-                    Install the CLI using the CLI docs. Run this command and
-                    keep the terminal open.
+                    <button className="underline" onClick={docs}>
+                      Download the CLI
+                    </button>
+                    . Run this command and keep the terminal open.
                   </p>
                   <Snippet
                     value={
@@ -287,7 +289,7 @@ export function Dashboard({
                   {secrets && !c.online && (
                     <>
                       <strong>One-time CLI key</strong>
-                      <Snippet value={secrets.key} />
+                      <Snippet secret value={secrets.key} />
                     </>
                   )}
                   <p>
@@ -306,7 +308,7 @@ export function Dashboard({
                   {secrets && (
                     <>
                       <strong>Docker password · copy before leaving</strong>
-                      <Snippet value={secrets.password} />
+                      <Snippet secret value={secrets.password} />
                     </>
                   )}
                   <p>Once the CLI is connected, pull the image.</p>

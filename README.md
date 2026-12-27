@@ -1,87 +1,124 @@
+<div align="center">
+
+<img src="web/public/ghost.svg" alt="" width="54">
+
 # Ghost Registry
 
-Laptopundaki bir Docker imajını, bir bulut registry’sine yüklemeden başka bir Docker sunucusundan çek. Laptopun dışarıya port açmasına veya Ghost sunucusuna Docker soketini vermesine gerek yok.
+**Pull a local Docker image on a remote machine without pushing it to a hosted registry.**
 
-```text
-EC2 / Lightsail                         Fly.io                      Laptop
-docker pull  ───── HTTPS ─────▶  Go /v2/ aktarıcısı  ◀──── WSS ───── ghost connect
-                                      │                                │
-                              Fiber API + React                 Docker CLI + yerel
-                              Cloud Firestore                   geçici registry
-```
+[![CI](https://github.com/alperreha/ghost-registry/actions/workflows/ci.yml/badge.svg)](https://github.com/alperreha/ghost-registry/actions/workflows/ci.yml)
+[![Ghost CLI](https://img.shields.io/github/v/release/alperreha/ghost-registry?label=Ghost%20CLI&color=10996f)](https://github.com/alperreha/ghost-registry/releases/latest)
+[![Go](https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Docker](https://img.shields.io/badge/Docker-Registry%20v2-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/reference/cli/docker/image/pull/)
 
-Bağlantıyı laptop başlatır. Her registry isteği, açık tünelde ayrı bir HTTP akışı üzerinden yerel CLI’a gider. Sunucu imaj katmanlarını diske yazmaz. İmaj içeriği ve istekler sunucudan geçtiği için sunucuya güvenmen gerekir. TLS her iki ağ bağlantısını korur. [Fly makinesi, kalıcı disk ve veri çıkışı ücretli olabilir](https://fly.io/docs/about/pricing/).
+[Download CLI](https://github.com/alperreha/ghost-registry/releases/latest) · [Quickstart](#quickstart) · [Self-host](#self-host) · [Türkçe](README.tr.md)
 
-## Dev ve prod kurulumu
+</div>
 
-[Firebase kurulum rehberi](FIREBASE.md) ile her ortamda ayrı Authentication, Cloud Firestore ve Google Analytics projesi bağla. Yerelde gerçek dev projesini kullanmak için `.env.dev` dosyasını doldur ve `make dev` çalıştır. Fly tarafında [dev](fly.dev.json) ve [prod](fly.json) yapılandırmaları ayrıdır. Kalıcı Fly diski gerekmiyor.
+![Ghost Registry homepage with a terminal example and the three steps to share an image](docs/homepage.jpg)
 
-## Yerel deneme
+Ghost runs on the machine that already has your image. It opens an outbound WebSocket tunnel to a relay. The destination uses ordinary `docker login` and `docker pull`. You can keep your laptop behind NAT and leave the Docker socket private.
 
-Go 1.26.7+, Node.js 24.12+, npm, Make ve çalışan bir Docker Engine kullan. Komutları proje kökünde çalıştır.
+## Install Ghost CLI
+
+Download the archive for the **source machine**. The destination only needs Docker.
+
+| Platform | Intel / AMD (x86-64) | ARM64 |
+| --- | --- | --- |
+| macOS | [Intel](https://github.com/alperreha/ghost-registry/releases/latest/download/ghost_darwin_amd64.tar.gz) | [Apple Silicon](https://github.com/alperreha/ghost-registry/releases/latest/download/ghost_darwin_arm64.tar.gz) |
+| Linux | [AMD64](https://github.com/alperreha/ghost-registry/releases/latest/download/ghost_linux_amd64.tar.gz) | [ARM64](https://github.com/alperreha/ghost-registry/releases/latest/download/ghost_linux_arm64.tar.gz) |
+| Windows | [AMD64](https://github.com/alperreha/ghost-registry/releases/latest/download/ghost_windows_amd64.zip) | [ARM64](https://github.com/alperreha/ghost-registry/releases/latest/download/ghost_windows_arm64.zip) |
+
+Compare the archive’s SHA-256 digest with [SHA256SUMS](https://github.com/alperreha/ghost-registry/releases/latest/download/SHA256SUMS) from the same release. Extract `ghost` or `ghost.exe` into a directory on your PATH. Run `ghost --version` to verify the installation.
+
+<details>
+<summary>Install on macOS or Linux from a public release</summary>
+
+Run from an empty directory. The script verifies the selected archive before extracting it.
 
 ```sh
-make demo
+(
+  set -eu
+  case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) exit 1 ;; esac
+  case "$(uname -m)" in arm64|aarch64) arch=arm64 ;; x86_64) arch=amd64 ;; *) exit 1 ;; esac
+  asset="ghost_${os}_${arch}.tar.gz"
+  base=https://github.com/alperreha/ghost-registry/releases/latest/download
+  curl -fSLO "$base/$asset"
+  curl -fSLO "$base/SHA256SUMS"
+  grep -F "  $asset" SHA256SUMS | shasum -a 256 -c -
+  tar -xzf "$asset" ghost
+  mkdir -p "$HOME/.local/bin"
+  install -m 755 ghost "$HOME/.local/bin/ghost"
+)
+export PATH="$HOME/.local/bin:$PATH"
+ghost --version
 ```
 
-[localhost:8080](http://localhost:8080) üzerinde **Go to application → Use local demo** ile giriş yap. Kullanıcı adını seç ve **Create connection** düğmesine bas. Bu modda yalnızca loopback dinlenir, tek demo kullanıcısı yöneticidir ve veritabanı bellektedir. Demo modunu dışarıya açma. Vite ile geliştirme için iki ayrı terminalde çalıştır.
+</details>
 
-```sh
-GHOST_DEMO=1 go run ./cmd/server
-```
+<details>
+<summary>Install on Windows or build from source</summary>
 
-```sh
-npm --prefix web ci
-npm --prefix web run dev
-```
+Use PowerShell to check the downloaded file, for example `Get-FileHash .\ghost_windows_amd64.zip -Algorithm SHA256`. Compare with the release checksum, extract the ZIP and run `.\ghost.exe --version`.
 
-Vite panel isteklerini 8080’e iletir. CLI her zaman panelde görünen sunucu adresine bağlanır. Uzak bir makinedeki localhost o makineyi gösterir. İki ayrı bilgisayardan kullanım için aşağıdaki HTTPS kurulumunu yap. Docker Desktop’ın ayrı sanal makinesiyle uçtan uca yerel deneme için `make smoke` kullan.
+From a clone with Go 1.26.7 or later, run `go install ./cmd/ghost`. Add your Go bin directory to PATH. You can also use `make binaries` and run `./bin/ghost`.
 
-## İmaj paylaşımı
+</details>
 
-1. Laptopta `go install ./cmd/ghost` çalıştır. Go bin dizini PATH içinde yoksa `make binaries` ile derleyip `./bin/ghost` kullan.
-2. Panelde Google veya GitHub ile oturum aç. Kullanıcı adın kalıcıdır. Örneğin `alper` seç. **Create connection** iki farklı anahtar üretir. Paneli yenilemeden Docker parolasını al.
-3. Laptopta aşağıdaki komutu çalıştır ve istendiğinde **One-time CLI key** değerini yapıştır. Komut açık kalsın. Otomasyon için anahtarı standart girdiden de verebilirsin.
+## Quickstart
+
+Open your Ghost Registry deployment, sign in with Google or GitHub and choose a username. Select **Create connection**. Save the temporary Docker password before leaving the page.
+
+The example uses `alper` and the production hostname configured in [fly.json](fly.json). Use the username and host shown in **your dashboard**. For a new deployment, [configure the hostname](docs/domain.md) first.
+
+**1. Connect the source machine.** Start Docker and run the CLI. Paste the one-time CLI key when prompted. Leave this terminal open.
 
 ```sh
 ghost connect --server https://ghostregistry.yazgan.xyz --user alper
 ```
 
-4. Laptopta ikinci bir terminal aç. Mevcut `alpine:v1` imajına yeni bir etiket ekle. Panelde **Check setup & list images** ile kontrol et.
+**2. Tag an existing image** in a second terminal on the same machine. Replace `myapp:v1` with a local tag. Check **Available images** in the dashboard.
 
 ```sh
-docker tag alpine:v1 ghostregistry.yazgan.xyz/alper/alpine:v1
+docker tag myapp:v1 ghostregistry.yazgan.xyz/alper/myapp:v1
 ```
 
-5. Hedef makinede **Docker password** değerini `login` sırasında gir. Bu komutları sunucu konsolundan, bir CI işinden veya makine başlangıç betiğinden çalıştırabilirsin. Ghost hedefte kendiliğinden komut yürütmez.
+**3. Pull on the destination.** Enter the separate Docker password at the login prompt.
 
 ```sh
 docker login ghostregistry.yazgan.xyz -u alper
-docker pull ghostregistry.yazgan.xyz/alper/alpine:v1
+docker pull ghostregistry.yazgan.xyz/alper/myapp:v1
 docker logout ghostregistry.yazgan.xyz
 ```
 
-6. **Revoke** veya CLI’da Ctrl+C ile oturumu bitir. Önceden hedefe indirilen kopyalar hedefte kalır. Parolayı kaybettiysen eski bağlantıyı iptal edip yenisini oluştur.
+Press **Ctrl+C** on the source or select **Revoke** in the dashboard to close the tunnel. Images already downloaded remain on the destination.
 
-### Neler paylaşılır?
+## What gets shared?
 
-- Yalnızca `<registry>/<kullanıcı>/<repo>:<tag>` biçimindeki etiketler sunulur. İlk istekte CLI, etkin Docker context’inde `docker image inspect` ve `docker image save` çalıştırır. Katmanları ve manifestleri yerel geçici bir dizinde hazırlar. İlk istek büyük imajlarda yavaş olabilir. Laptopta arşiv ve katmanlar için boş yer bırak.
-- `--list-all` diğer imaj etiketlerini de kendi paneline gönderir. Bu etiketlerden pull yapılamaz.
-- `--allow-push` ile bağlanırsan aynı Docker parolasıyla kendi alanına `docker push` yapılabilir. Gelen imajlar yalnızca bu oturumun geçici registry’sinde kalır. Docker Engine’e yüklenmez veya çalıştırılmaz. Aynı etiketin yerel görünümünü oturum sonuna kadar gölgeleyebilir. Katman başına sınır 4 GiB. Toplam disk kotası yoktur. Bu seçeneği yalnızca güvendiğin istemciler için aç.
-- İmaj önbelleği CLI normal kapandığında silinir. Tek etiketi kaldırmak daha önce sunulmuş bir digest’i iptal etmez. Erişimi kesmek için oturumu iptal et.
-- Tek platformlu imajları hedefle. Örneğin Apple Silicon’dan x86 EC2’ye göndermek için `docker buildx build --platform linux/amd64 --load -t alpine:v1 .` kullan. CLI mimari dönüşümü yapmaz. Birden çok platform içeren arşivlerin dışa aktarımı desteklenmez.
+- **Tags** · Only tags under `<host>/<username>/` are shared. `--list-all` also sends other local tag names to your dashboard without enabling pulls for those tags.
+- **Access** · One pending or connected session per account. The default lifetime is 30 minutes. The CLI key is single-use. The server stores only credential hashes.
+- **Transport** · Docker uses HTTPS and the CLI uses WSS. The relay handles the image bytes in transit, so choose a relay you trust. The CLI prepares a temporary local registry on first pull. Large images need local disk space and upload bandwidth.
+- **Push** · Off by default. `--allow-push` lets the password holder upload into the temporary registry. Uploaded tags can override a tag for that session. Nothing is loaded into Docker or executed automatically. Each layer is limited to 4 GiB. There is no total upload quota.
+- **Architecture** · Use a single-platform image that matches the destination. For an x86-64 server, a Mac with Apple Silicon can build with `docker buildx build --platform linux/amd64 --load -t myapp:v1 .`.
 
-## Oturumlar ve erişim
+## Self-host
 
-Her hesap için bir bekleyen veya bağlı oturum olabilir. Varsayılan süre oluşturulduğundan itibaren 30 dakikadır. `CONNECTION_TTL` 1m ile 1h arasında ayarlanabilir. Anahtarların yalnızca SHA-256 özetleri Firestore’a yazılır. CLI anahtarı ilk bağlantıda tüketilir. Oturum sonunda tünel kapatılır. Ayrıntılar için [Firebase, yönetici ve Fly.io rehberine](FIREBASE.md) bak.
+The Go relay serves a React 19 dashboard and the Docker Registry v2 endpoints. Firebase Authentication handles sign-in, Firestore holds usernames and sessions, and optional Analytics runs after consent. Use a single Fly machine per environment to keep each tunnel reachable. Compute, egress and Firestore operations may incur charges.
 
-## Doğrulama
+[Firebase and Fly setup (Turkish)](FIREBASE.md) · [DNS and TLS](docs/domain.md) · [Development config](fly.dev.json) · [Production config](fly.json)
 
-```sh
-make test
-make smoke
-npm --prefix web run build
-docker build -t ghost-registry:local .
-```
+For a local UI demo, install Go 1.26.7+, Node.js 24.12+, npm and Make. Run `make demo` and visit [localhost:8080](http://localhost:8080). Choose **Use local demo**. This loopback-only mode uses an ephemeral account and in-memory data. Keep it off public networks.
 
-`make test` yerel test anahtarıyla kimlik ve rol denetimini, tek oturum kuralını, TLS tünelini, iptal ve yükleme kontrollerini çalıştırır. `make smoke` geçici Docker ayarlarıyla gerçek login, pull, katman bütünlüğü, push, tekrar pull ve iptal sonrası erişim reddini sınar. Docker Desktop’ta 18081 ve 18082 portları için geçici bir yönlendirici kullanır. Test sonunda kendi imajlarını ve konteynerini kaldırır.
+| Command | Purpose |
+| --- | --- |
+| `make dev` | Run with Firebase settings from a local `.env.dev` based on [.env.example](.env.example) |
+| `make test` | Run Go race tests and vet |
+| `make smoke` | Test login, pull, layer integrity, push and revocation with Docker |
+| `make web` | Install locked dependencies and build the dashboard |
+| `node scripts/check-domain.mjs` | Check production HTTPS, origin and the Docker auth challenge |
+
+Never commit environment files or service account credentials. Keep private keys outside the repository. The browser receives only the Firebase web configuration. See [security and reporting](SECURITY.md).
+
+## Publish a CLI release
+
+Push a new version tag such as `v0.2.0` on a tested commit. The [release workflow](.github/workflows/release.yml) tests the code, cross-compiles six binaries and publishes the archives with SHA-256 checksums. No Firebase or Fly credentials are needed. Run `./scripts/release.sh v0.2.0` to prepare the same files locally under `dist/v0.2.0/`.

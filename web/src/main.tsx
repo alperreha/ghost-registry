@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Download,
   Menu,
-  Terminal,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -26,7 +25,8 @@ import { Dashboard } from "./Dashboard";
 import { authConfig, signIn, signOut, type Identity, restore } from "./session";
 import "./style.css";
 
-const repo = "https://github.com/alperreha/ghost-registry";
+import { Downloads, repo } from "./Downloads";
+
 function Github() {
   return (
     <svg
@@ -112,7 +112,7 @@ function Landing({
                 Go to application <ArrowRight className="size-[18px]" />
               </Button>
               <Button variant="outline" size="lg" onClick={docs}>
-                <Terminal className="size-[18px]" /> CLI docs
+                <Download className="size-[18px]" /> Get CLI
               </Button>
             </div>
             <Snippet value={"docker pull " + ref}>
@@ -310,15 +310,18 @@ function App() {
               CLI quickstart
             </DialogTitle>
             <DialogDescription>
-              Start Docker on your laptop. Install Ghost from the project
-              directory with Go 1.26.7 or later.
+              Download Ghost for your laptop and start Docker. The remote server
+              only needs Docker.
             </DialogDescription>
-            <Snippet value={"git clone " + repo + ".git"} />
-            <Snippet value="cd ghost-registry && go install ./cmd/ghost" />
+            <Downloads />
             <p>
-              Add Go’s bin directory to your PATH. Create a connection, then
-              paste the CLI key when prompted. Replace <code>alper</code> with
-              your username.
+              Verify the archive against SHA256SUMS. Extract the executable into
+              a directory on your PATH and check the version.
+            </p>
+            <Snippet value="ghost --version" />
+            <p>
+              Create a connection and paste the one-time key at the prompt.
+              Replace <code>alper</code> with your username.
             </p>
             <Snippet
               value={
@@ -343,7 +346,7 @@ function App() {
             </p>
             <a
               className="inline-flex items-center gap-1 font-semibold"
-              href={repo + "#readme"}
+              href={repo + "#install-ghost-cli"}
               target="_blank"
               rel="noreferrer"
             >

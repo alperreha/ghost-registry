@@ -12,3 +12,11 @@ bin/
 *firebase-adminsdk*.json
 *service-account*.json
 secrets/
+/dist/
+*.pem
+*.p12
+*.pfx
+*.key
+*service_account*.json
+*serviceAccount*.json
+credentials*.json
