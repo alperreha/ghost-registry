@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+web/dist/
+node_modules/
+bin/
+.DS_Store
+.firebase/
+*-debug.log*
+*firebase-adminsdk*.json
+*service-account*.json
+secrets/

@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /v2/
+Sitemap: https://ghostregistry.yazgan.xyz/sitemap.xml

@@ -1,0 +1,13 @@
+.git
+.env*
+node_modules
+web/node_modules
+web/dist
+bin
+*.db*
+.codegraph
+.firebase
+*-debug.log*
+*firebase-adminsdk*.json
+*service-account*.json
+secrets
