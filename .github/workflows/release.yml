@@ -33,10 +33,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          sed -n '/^### How to run$/,/^### Other installation options$/p' README.md |
+            sed -e '$d' -e "s|releases/latest/download|releases/download/$GITHUB_REF_NAME|g" > "$RUNNER_TEMP/notes.md"
+          grep -q './ghost --version' "$RUNNER_TEMP/notes.md"
           cd "dist/$GITHUB_REF_NAME"
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "Ghost CLI $GITHUB_REF_NAME" \
-            --notes "Download the archive for your operating system and CPU, verify SHA256SUMS and extract the CLI. Run ghost --version to check the installation. Docker must be running on the source computer.
-
-          [Setup guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/README.md#install-ghost-cli)" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
             ghost_*.tar.gz ghost_*.zip SHA256SUMS
+
+  verify:
+    needs: release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/verify-release.yml
+    with:
+      version: ${{ github.ref_name }}

@@ -29,7 +29,32 @@ Download the archive for the **source machine**. The destination only needs Dock
 | Linux | [AMD64](https://github.com/alperreha/ghost-registry/releases/latest/download/ghost_linux_amd64.tar.gz) | [ARM64](https://github.com/alperreha/ghost-registry/releases/latest/download/ghost_linux_arm64.tar.gz) |
 | Windows | [AMD64](https://github.com/alperreha/ghost-registry/releases/latest/download/ghost_windows_amd64.zip) | [ARM64](https://github.com/alperreha/ghost-registry/releases/latest/download/ghost_windows_arm64.zip) |
 
-Compare the archive’s SHA-256 digest with [SHA256SUMS](https://github.com/alperreha/ghost-registry/releases/latest/download/SHA256SUMS) from the same release. Extract `ghost` or `ghost.exe` into a directory on your PATH. Run `ghost --version` to verify the installation.
+### How to run
+
+On an **Apple Silicon Mac**, open Terminal in an empty folder. For Intel Macs use `ghost_darwin_amd64.tar.gz`. For Linux use `ghost_linux_amd64.tar.gz` or `ghost_linux_arm64.tar.gz`. Choose the CPU of the computer **sharing** the image, regardless of the VM's CPU.
+
+```sh
+base=https://github.com/alperreha/ghost-registry/releases/latest/download
+asset=ghost_darwin_arm64.tar.gz
+wget "$base/$asset" "$base/SHA256SUMS" &&
+  grep -F "  $asset" SHA256SUMS | shasum -a 256 -c - &&
+  tar -xzf "$asset" ghost &&
+  ./ghost --version
+```
+
+If `wget` is missing, replace its line with `curl -fSLO "$base/$asset" -fSLO "$base/SHA256SUMS" &&`. On Linux, `sha256sum -c -` also works in place of `shasum -a 256 -c -`.
+
+**Already extracted the file?** In the folder containing `ghost`, run `./ghost --version`. The `./` tells the shell to use this folder. A bare `ghost` requires installation on your PATH. On Windows, verify the ZIP against `SHA256SUMS`, extract it and run `.\ghost.exe --version` in PowerShell.
+
+Start Docker on the source computer. Choose **Create connection** at [Ghost Registry](https://ghost-registry.yazgan.xyz), replace `alper` with your username and paste the one-time CLI key at the prompt. Keep the terminal open.
+
+```sh
+./ghost connect --server https://ghost-registry.yazgan.xyz --user alper
+```
+
+Use the explicit server address with v0.1.0. Follow the [quickstart](https://github.com/alperreha/ghost-registry#quickstart) to tag the image and pull it on any VM running Docker.
+
+### Other installation options
 
 <details>
 <summary>Install on macOS or Linux from a public release</summary>
@@ -71,10 +96,10 @@ Open your Ghost Registry deployment, sign in with Google or GitHub and choose a 
 
 The example uses `alper` and the production hostname configured in [fly.json](fly.json). Use the username and host shown in **your dashboard**. For a new deployment, [configure the hostname](docs/domain.md) first.
 
-**1. Connect the source machine.** Start Docker and run the CLI. Paste the one-time CLI key when prompted. Leave this terminal open.
+**1. Connect the source machine.** Skip this step if already connected. Start Docker and run the CLI. Use `./ghost` from the extracted folder or `ghost` if installed on PATH. Paste the one-time CLI key when prompted. Leave this terminal open.
 
 ```sh
-ghost connect --server https://ghost-registry.yazgan.xyz --user alper
+./ghost connect --server https://ghost-registry.yazgan.xyz --user alper
 ```
 
 **2. Tag an existing image** in a second terminal on the same machine. Replace `myapp:v1` with a local tag. Check **Available images** in the dashboard.
@@ -121,4 +146,4 @@ Never commit environment files or service account credentials. Keep private keys
 
 ## Publish a CLI release
 
-Push a new version tag such as `v0.2.0` on a tested commit. The [release workflow](.github/workflows/release.yml) tests the code, cross-compiles six binaries and publishes the archives with SHA-256 checksums. No Firebase or Fly credentials are needed. Run `./scripts/release.sh v0.2.0` to prepare the same files locally under `dist/v0.2.0/`.
+Push a new version tag such as `v0.2.0` on a tested commit. The [release workflow](.github/workflows/release.yml) tests the code, cross-compiles six binaries and publishes the archives with SHA-256 checksums. [Verify published Ghost CLI](.github/workflows/verify-release.yml) then downloads each package on its target platform and checks the digest, extraction, help and version output. You can also run this workflow manually for an existing tag. No Firebase or Fly credentials are needed. Run `./scripts/release.sh v0.2.0` to prepare the same files locally under `dist/v0.2.0/`.

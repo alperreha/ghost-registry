@@ -5,7 +5,7 @@
 Laptopundaki bir Docker imajını, bir bulut registry’sine yüklemeden başka bir Docker sunucusundan çek. Laptopun dışarıya port açmasına veya Ghost sunucusuna Docker soketini vermesine gerek yok.
 
 ```text
-EC2 / Lightsail                         Fly.io                      Laptop
+Hedef VM                                Fly.io                      Laptop
 docker pull  ───── HTTPS ─────▶  Go /v2/ aktarıcısı  ◀──── WSS ───── ghost connect
                                       │                                │
                               Fiber API + React                 Docker CLI + yerel
@@ -39,14 +39,33 @@ npm --prefix web run dev
 
 Vite panel isteklerini 8080’e iletir. CLI her zaman panelde görünen sunucu adresine bağlanır. Uzak bir makinedeki localhost o makineyi gösterir. İki ayrı bilgisayardan kullanım için aşağıdaki HTTPS kurulumunu yap. Docker Desktop’ın ayrı sanal makinesiyle uçtan uca yerel deneme için `make smoke` kullan.
 
+## CLI nasıl çalıştırılır?
+
+CLI yalnızca imajı paylaşan bilgisayarda çalışır. Hedef VM’de Docker yeterli. Aşağıdaki örnek **Apple Silicon Mac** içindir. Intel Mac için `ghost_darwin_amd64.tar.gz`, Linux için işlemcine göre `ghost_linux_amd64.tar.gz` veya `ghost_linux_arm64.tar.gz` kullan.
+
+Terminalde boş bir klasör aç. Komutlar arşivi indirir, SHA-256 değerini doğrular, dosyayı çıkarır ve sürümü gösterir.
+
+```sh
+base=https://github.com/alperreha/ghost-registry/releases/latest/download
+asset=ghost_darwin_arm64.tar.gz
+wget "$base/$asset" "$base/SHA256SUMS" &&
+  grep -F "  $asset" SHA256SUMS | shasum -a 256 -c - &&
+  tar -xzf "$asset" ghost &&
+  ./ghost --version
+```
+
+Mac’inde `wget` yoksa o satırı `curl -fSLO "$base/$asset" -fSLO "$base/SHA256SUMS" &&` ile değiştir. Linux’ta `shasum -a 256 -c -` yerine `sha256sum -c -` da kullanabilirsin.
+
+**Arşivi zaten açtıysan** terminalde `ghost` dosyasının bulunduğu klasöre geçip `./ghost --version` çalıştır. Baştaki `./` mevcut klasörü belirtir. `ghost --version` komutu için dosyanın PATH içindeki bir dizinde olması gerekir. Windows’ta ZIP dosyasını `SHA256SUMS` ile doğrula, aç ve PowerShell’de `.\ghost.exe --version` çalıştır.
+
 ## İmaj paylaşımı
 
-1. Laptopta `go install ./cmd/ghost` çalıştır. Go bin dizini PATH içinde yoksa `make binaries` ile derleyip `./bin/ghost` kullan.
+1. İmajı paylaşan bilgisayarda Docker’ı başlat ve terminalde CLI’ı çıkardığın klasöre geç. Kaynak koddan kurmayı tercih edersen `go install ./cmd/ghost` ile kurup Go bin dizinini PATH’e ekle ve aşağıda `./ghost` yerine `ghost` kullan.
 2. Panelde Google veya GitHub ile oturum aç. Kullanıcı adın kalıcıdır. Örneğin `alper` seç. **Create connection** iki farklı anahtar üretir. Paneli yenilemeden Docker parolasını al.
 3. Laptopta aşağıdaki komutu çalıştır ve istendiğinde **One-time CLI key** değerini yapıştır. Komut açık kalsın. Otomasyon için anahtarı standart girdiden de verebilirsin.
 
 ```sh
-ghost connect --server https://ghost-registry.yazgan.xyz --user alper
+./ghost connect --server https://ghost-registry.yazgan.xyz --user alper
 ```
 
 4. Laptopta ikinci bir terminal aç. Mevcut `alpine:v1` imajına yeni bir etiket ekle. Panelde **Check setup & list images** ile kontrol et.
@@ -71,7 +90,7 @@ docker logout ghost-registry.yazgan.xyz
 - `--list-all` diğer imaj etiketlerini de kendi paneline gönderir. Bu etiketlerden pull yapılamaz.
 - `--allow-push` ile bağlanırsan aynı Docker parolasıyla kendi alanına `docker push` yapılabilir. Gelen imajlar yalnızca bu oturumun geçici registry’sinde kalır. Docker Engine’e yüklenmez veya çalıştırılmaz. Aynı etiketin yerel görünümünü oturum sonuna kadar gölgeleyebilir. Katman başına sınır 4 GiB. Toplam disk kotası yoktur. Bu seçeneği yalnızca güvendiğin istemciler için aç.
 - İmaj önbelleği CLI normal kapandığında silinir. Tek etiketi kaldırmak daha önce sunulmuş bir digest’i iptal etmez. Erişimi kesmek için oturumu iptal et.
-- Tek platformlu imajları hedefle. Örneğin Apple Silicon’dan x86 EC2’ye göndermek için `docker buildx build --platform linux/amd64 --load -t alpine:v1 .` kullan. CLI mimari dönüşümü yapmaz. Birden çok platform içeren arşivlerin dışa aktarımı desteklenmez.
+- Tek platformlu imajları hedefle. Örneğin Apple Silicon’dan x86-64 Linux tabanlı bir VM’ye göndermek için `docker buildx build --platform linux/amd64 --load -t alpine:v1 .` kullan. CLI mimari dönüşümü yapmaz. Birden çok platform içeren arşivlerin dışa aktarımı desteklenmez.
 
 ## Oturumlar ve erişim
 

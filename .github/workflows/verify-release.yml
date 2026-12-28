@@ -1,0 +1,63 @@
+name: Verify published Ghost CLI
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published tag (e.g. v0.1.0)
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: ${{ matrix.asset }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-latest, asset: ghost_darwin_arm64.tar.gz }
+          - { runner: macos-15-intel, asset: ghost_darwin_amd64.tar.gz }
+          - { runner: ubuntu-latest, asset: ghost_linux_amd64.tar.gz }
+          - { runner: ubuntu-24.04-arm, asset: ghost_linux_arm64.tar.gz }
+          - { runner: windows-latest, asset: ghost_windows_amd64.zip }
+          - { runner: windows-11-arm, asset: ghost_windows_arm64.zip }
+    env:
+      VERSION: ${{ inputs.version }}
+      ASSET: ${{ matrix.asset }}
+    steps:
+      - name: Download the published archive and checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh release download "$VERSION" --repo "$GITHUB_REPOSITORY" -p "$ASSET" -p SHA256SUMS
+      - name: Verify and run on macOS or Linux
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          grep -F "  $ASSET" SHA256SUMS | shasum -a 256 -c -
+          tar -xzf "$ASSET" ghost
+          ./ghost --help
+          test "$(./ghost --version)" = "ghost $VERSION"
+      - name: Verify and run on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $digest = (Get-FileHash $env:ASSET -Algorithm SHA256).Hash
+          if ((Get-Content SHA256SUMS) -notcontains "$digest  $env:ASSET") { throw 'Checksum mismatch' }
+          Expand-Archive -LiteralPath $env:ASSET -DestinationPath .
+          .\ghost.exe --help
+          if ($LASTEXITCODE -ne 0) { throw 'Help failed' }
+          $versionOutput = .\ghost.exe --version
+          if ($LASTEXITCODE -ne 0 -or $versionOutput -ne "ghost $env:VERSION") { throw 'Version check failed' }
