@@ -50,7 +50,7 @@ func main() {
 
 func run() error {
 	fs := flag.NewFlagSet("connect", flag.ExitOnError)
-	server := fs.String("server", "https://ghostregistry.yazgan.xyz", "Registry origin")
+	server := fs.String("server", "https://ghost-registry.yazgan.xyz", "Registry origin")
 	user := fs.String("user", "", "Registry username")
 	listAll := fs.Bool("list-all", false, "Also list unshared local tags in your dashboard")
 	push := fs.Bool("allow-push", false, "Accept pushes into the temporary registry")

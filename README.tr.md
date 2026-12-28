@@ -46,21 +46,21 @@ Vite panel isteklerini 8080’e iletir. CLI her zaman panelde görünen sunucu a
 3. Laptopta aşağıdaki komutu çalıştır ve istendiğinde **One-time CLI key** değerini yapıştır. Komut açık kalsın. Otomasyon için anahtarı standart girdiden de verebilirsin.
 
 ```sh
-ghost connect --server https://ghostregistry.yazgan.xyz --user alper
+ghost connect --server https://ghost-registry.yazgan.xyz --user alper
 ```
 
 4. Laptopta ikinci bir terminal aç. Mevcut `alpine:v1` imajına yeni bir etiket ekle. Panelde **Check setup & list images** ile kontrol et.
 
 ```sh
-docker tag alpine:v1 ghostregistry.yazgan.xyz/alper/alpine:v1
+docker tag alpine:v1 ghost-registry.yazgan.xyz/alper/alpine:v1
 ```
 
 5. Hedef makinede **Docker password** değerini `login` sırasında gir. Bu komutları sunucu konsolundan, bir CI işinden veya makine başlangıç betiğinden çalıştırabilirsin. Ghost hedefte kendiliğinden komut yürütmez.
 
 ```sh
-docker login ghostregistry.yazgan.xyz -u alper
-docker pull ghostregistry.yazgan.xyz/alper/alpine:v1
-docker logout ghostregistry.yazgan.xyz
+docker login ghost-registry.yazgan.xyz -u alper
+docker pull ghost-registry.yazgan.xyz/alper/alpine:v1
+docker logout ghost-registry.yazgan.xyz
 ```
 
 6. **Revoke** veya CLI’da Ctrl+C ile oturumu bitir. Önceden hedefe indirilen kopyalar hedefte kalır. Parolayı kaybettiysen eski bağlantıyı iptal edip yenisini oluştur.

@@ -154,7 +154,7 @@ function App() {
   const [menu, toggle] = useState(false);
   const host = config
     ? new URL(config.origin).host
-    : "ghostregistry.yazgan.xyz";
+    : "ghost-registry.yazgan.xyz";
   useEffect(() => {
     const hash = () => setHome(location.hash !== "#app");
     window.addEventListener("hashchange", hash);

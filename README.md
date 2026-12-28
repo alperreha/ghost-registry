@@ -74,21 +74,21 @@ The example uses `alper` and the production hostname configured in [fly.json](fl
 **1. Connect the source machine.** Start Docker and run the CLI. Paste the one-time CLI key when prompted. Leave this terminal open.
 
 ```sh
-ghost connect --server https://ghostregistry.yazgan.xyz --user alper
+ghost connect --server https://ghost-registry.yazgan.xyz --user alper
 ```
 
 **2. Tag an existing image** in a second terminal on the same machine. Replace `myapp:v1` with a local tag. Check **Available images** in the dashboard.
 
 ```sh
-docker tag myapp:v1 ghostregistry.yazgan.xyz/alper/myapp:v1
+docker tag myapp:v1 ghost-registry.yazgan.xyz/alper/myapp:v1
 ```
 
 **3. Pull on the destination.** Enter the separate Docker password at the login prompt.
 
 ```sh
-docker login ghostregistry.yazgan.xyz -u alper
-docker pull ghostregistry.yazgan.xyz/alper/myapp:v1
-docker logout ghostregistry.yazgan.xyz
+docker login ghost-registry.yazgan.xyz -u alper
+docker pull ghost-registry.yazgan.xyz/alper/myapp:v1
+docker logout ghost-registry.yazgan.xyz
 ```
 
 Press **Ctrl+C** on the source or select **Revoke** in the dashboard to close the tunnel. Images already downloaded remain on the destination.

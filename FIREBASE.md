@@ -8,7 +8,7 @@
 | Yerel değişkenler | `.env.dev` | `.env.prod` |
 | Fly yapılandırması | [fly.dev.json](fly.dev.json) | [fly.json](fly.json) |
 | Önerilen Fly uygulaması | `ghost-registry-dev` | `ghost-registry` |
-| Web adresi | `ghost-registry-dev.fly.dev` | `ghostregistry.yazgan.xyz` |
+| Web adresi | `ghost-registry-dev.yazgan.xyz` | `ghost-registry.yazgan.xyz` |
 | Analytics | Dev GA4 mülkü | Prod GA4 mülkü |
 | Sunucu anahtar dosyası | `~/.config/ghost-registry/dev.json` | `~/.config/ghost-registry/prod.json` |
 
@@ -37,7 +37,7 @@ Fly isimleri örnektir. İsim değişirse ilgili JSON içinde `app` ve `PUBLIC_U
 1. **Build → Authentication → Get started → Sign-in method → Add new provider → Google** yolunda sağlayıcıyı aç. Destek e-postanı seç ve kaydet.
 2. Aynı ekranda **GitHub** sağlayıcısını seç. Firebase’in gösterdiği callback URL’yi aynen kopyala. Genellikle `https://<project-id>.firebaseapp.com/__/auth/handler` biçimindedir.
 3. [GitHub → Developer settings → OAuth Apps → New OAuth App](https://github.com/settings/applications/new) ekranında dev için yeni uygulama oluştur. Homepage URL alanında dev web adresini, Authorization callback URL alanında Firebase’in gösterdiği adresi kullan. Client ID ve client secret değerlerini **Firebase’in GitHub sağlayıcısı ekranına** gir ve kaydet. Prod için callback farklıdır. Ayrı bir GitHub OAuth uygulaması oluştur.
-4. **Authentication → Settings → Authorized domains** bölümünde dev için `localhost` ve `ghost-registry-dev.fly.dev` ekle. Prod projesine `ghostregistry.yazgan.xyz` ekle. Bu kutuya protokol, port veya yol yazma. Firebase’in kendi alan adlarını koru.
+4. **Authentication → Settings → Authorized domains** bölümünde dev için `localhost` ve `ghost-registry-dev.yazgan.xyz` ekle. Prod projesine `ghost-registry.yazgan.xyz` ekle. Bu kutuya protokol, port veya yol yazma. Firebase’in kendi alan adlarını koru.
 
 [Google giriş rehberi](https://firebase.google.com/docs/auth/web/google-signin) · [GitHub giriş rehberi](https://firebase.google.com/docs/auth/web/github-auth)
 
@@ -97,7 +97,7 @@ fly auth login
 fly apps create ghost-registry-dev
 ./scripts/fly-config.sh dev
 fly deploy -c fly.dev.json --ha=false
-curl -fsS https://ghost-registry-dev.fly.dev/healthz
+curl -fsS https://ghost-registry-dev.yazgan.xyz/healthz
 ```
 
 Prod için 1–5. adımları **ayrı projede** uygula. `.env.prod` içinde prod web ayarlarını, `APP_ENV=prod` ve `GOOGLE_APPLICATION_CREDENTIALS="$HOME/.config/ghost-registry/prod.json"` kullan.
@@ -107,10 +107,10 @@ Prod için 1–5. adımları **ayrı projede** uygula. `.env.prod` içinde prod 
 fly apps create ghost-registry
 ./scripts/fly-config.sh prod
 fly deploy -c fly.json --ha=false
-fly certs add ghostregistry.yazgan.xyz -a ghost-registry
+fly certs add ghost-registry.yazgan.xyz -a ghost-registry
 ```
 
-DNS sağlayıcında Fly’ın gösterdiği kayıtları gir. HTTPS hazır olunca `curl -fsS https://ghostregistry.yazgan.xyz/healthz` ile erişimi kontrol et. Bu uç nokta sadece sürecin çalıştığını gösterir. Firebase bağlantısının testi giriş ve kullanıcı adı kaydıdır. Sertifika ve DNS hazırken prod ortamını da gerçek bir girişle doğrula.
+DNS sağlayıcında Fly’ın gösterdiği kayıtları gir. HTTPS hazır olunca `curl -fsS https://ghost-registry.yazgan.xyz/healthz` ile erişimi kontrol et. Bu uç nokta sadece sürecin çalıştığını gösterir. Firebase bağlantısının testi giriş ve kullanıcı adı kaydıdır. Sertifika ve DNS hazırken prod ortamını da gerçek bir girişle doğrula.
 
 Ayar değiştiğinde ilgili `fly-config.sh` komutunu yeniden çalıştır. Betik [Fly secrets](https://fly.io/docs/flyctl/secrets-set/) değerlerini sadece hazırlar. `fly deploy` ile uygula. JSON özel anahtarı standart girdiden okunur. Dev ve prod projelerinin aynı olmadığını ve doğru hesap dosyasını seçtiğini kontrol et.
 

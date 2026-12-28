@@ -5,7 +5,7 @@
     "dockerfile": "Dockerfile"
   },
   "env": {
-    "PUBLIC_URL": "https://ghostregistry.yazgan.xyz",
+    "PUBLIC_URL": "https://ghost-registry.yazgan.xyz",
     "LISTEN_ADDR": ":8080",
     "CONNECTION_TTL": "30m",
     "APP_ENV": "prod"
